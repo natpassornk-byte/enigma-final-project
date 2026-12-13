@@ -184,7 +184,26 @@ class BombeSimulator:
         # Decrypt from index 0, since stepping before the crib still matters.
         # Return ALL matches as (order_tuple, windows, offset), in exploration
         # order, not just the first match.
-        raise NotImplementedError('TODO 3: search_no_plugboard')
+        if orders is None:
+            orders = list(permutations(ROTOR_SPECS.keys(), 3))
+        valid = self.alignments()
+        if offsets is None:
+            offsets = valid
+        else:
+            offsets = [o for o in offsets if o in valid]
+        if positions is None:
+            positions = (''.join(p) for p in product(ALPHABET, repeat=3))
+        positions = list(positions)
+        n = len(self._crib)
+        matches = []
+        for order in orders:
+            order = tuple(order)
+            for windows in positions:
+                plaintext = make_machine(windows, order=order).process_text(self._ciphertext)
+                for offset in offsets:
+                    if plaintext[offset:offset + n] == self._crib:
+                        matches.append((order, windows, offset))
+        return matches
 
     def propagate(self, menu: CribMenu, order: tuple[str, str, str], positions: str,
                   test_letter: str, guessed_partner: str, max_pairs: int = 10) -> dict:
