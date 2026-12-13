@@ -325,7 +325,18 @@ class BombeSimulator:
         # TODO 6: For each candidate starting window and each hypothesized
         # partner, call propagate(). Discard contradictions and report all
         # surviving partial hypotheses. Never claim they are complete keys.
-        raise NotImplementedError('TODO 6: BombeSimulator.run_menu')
+        if test_letter is None:
+            test_letter = menu.suggested_test_letter()
+        stops = []
+        for positions in positions_to_try:
+            for partner in partners:
+                try:
+                    result = self.propagate(menu, order, positions,
+                                            test_letter, partner, max_pairs)
+                except ValueError:
+                    continue
+                stops.append(result)
+        return stops
 
 
 class CandidateChecker:
@@ -342,7 +353,31 @@ class CandidateChecker:
         # TODO 7: Build a fresh completed Phase 1 machine with ALL proposed
         # plugboard pairs, decrypt the ciphertext, and check its crib slice.
         # Return a dict matching the documented instructor interface.
-        raise NotImplementedError('TODO 7: CandidateChecker.check')
+        pair_list = []
+        for p in pairs:
+            pair_list.append(''.join(p).upper())
+
+        machine = make_machine(positions, pair_list, order=tuple(order))
+        plaintext = machine.process_text(self._ciphertext)
+
+        start = self.menu.offset
+        crib = self.menu.crib
+        crib_slice = plaintext[start:start + len(crib)]
+
+        mismatches = 0
+        for j in range(len(crib)):
+            if crib_slice[j] != crib[j]:
+                mismatches = mismatches + 1
+
+        return {
+            'order': tuple(order),
+            'positions': positions,
+            'pairs': tuple(pair_list),
+            'plaintext': plaintext,
+            'crib_slice': crib_slice,
+            'mismatches': mismatches,
+            'matches_crib': crib_slice == crib,
+        }
 
 
 def main():
